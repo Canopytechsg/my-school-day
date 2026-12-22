@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>My school day</title>
+<meta name="claude:search" content="A storybook game that lets a young child play through one Primary 1 school day, from waking up to bedtime. The child names feelings, tries calming tools, practises what to say out loud and wins nine tools. Illustrated map with a sky that goes from dawn to night. Also called a school readiness, social skills or social story game, with a day-by-day practice plan for parents.">
+<!-- GOAL (original request): build a social skill game to get ready for Primary 1: emotional control, working in a big group,
+     30 new classmates, new routine, new after-school care, waking up early and more, so the child is ready, has tools to use,
+     and can express himself when he needs something. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root{color-scheme:light;--ink:#17254d;--paper:#fffdf8;--sun:#ffc928;--red:#e5483b;--sea:#0f7c8c;--sky:#bfe6f5;--soft:#eaf4f6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sky);color:var(--ink);font:18px/1.45 Andika,"Trebuchet MS",sans-serif;overflow:hidden}
+h1,h2,h3,button{font-family:"Baloo 2","Trebuchet MS",sans-serif}
+h1,h2,h3,p{margin:0}
+button{font-size:18px;font-weight:600;color:var(--ink);border:0;cursor:pointer;min-height:48px;border-radius:16px;touch-action:manipulation;line-height:1.2}
+button:focus-visible,g[role=button]:focus-visible,input:focus-visible,select:focus-visible{outline:4px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+.view{height:100%;display:flex;flex-direction:column}
+/* map */
+.bar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--ink);color:#fff}
+.bar h1{font-size:clamp(22px,4vw,32px);line-height:1.05;font-weight:800;flex:1 0 auto}
+.bar p{font-size:16px;text-align:right;line-height:1.2}
+.round{width:48px;flex:none;background:#ffffff26;color:#fff;border-radius:50%;padding:12px}
+.round svg{width:24px;height:24px}
+#scroll{flex:1;overflow-x:auto;overflow-y:hidden;background:#87cdea}
+#world{height:100%}
+#world svg{width:100%;height:100%}
+#world g[role=button]{cursor:pointer}
+.dock{display:flex;gap:10px;padding:10px 16px;background:var(--ink)}
+.dock button{flex:1;background:var(--sun);padding:8px 6px}
+.dock button.big{background:var(--red);color:#fff;flex:1.4}
+/* play */
+#stage{flex:1 1 46%;min-height:190px;position:relative;overflow:hidden;background:#9ad4ea}
+#stage>svg{position:absolute;inset:0;width:100%;height:100%}
+.tl{position:absolute;top:10px;left:12px;right:12px;display:flex;gap:10px;z-index:2}.tl [data-snd]{margin-left:auto}
+.tl .round{background:var(--ink)}
+#dots{display:flex;gap:6px;align-items:center;background:var(--ink);border-radius:24px;padding:0 16px}
+#dots i{width:10px;height:10px;border-radius:50%;background:#ffffff4d}
+#dots i.on{background:var(--sun)}
+#panel{flex:0 1 auto;max-height:60%;overflow:auto;background:var(--paper);padding:16px max(16px,calc(50vw - 460px)) 14px}
+#say{font-size:clamp(20px,2.6vw,25px);line-height:1.35}
+#body{margin-top:12px}
+#note{margin-top:10px;font-size:18px;padding:10px 14px;border-radius:14px;background:var(--soft)}
+#note.good{background:#ffedb0}
+.foot{display:flex;gap:10px;margin-top:12px;align-items:center}
+.foot .next{margin-left:auto;background:var(--red);color:#fff;padding:8px 30px;font-size:21px}
+.quiet{background:none;text-decoration:underline;padding:8px}
+.opts{display:grid;gap:10px}
+.opts button{background:var(--soft);text-align:left;padding:12px 16px;font:400 19px/1.35 Andika,"Trebuchet MS",sans-serif}
+.opts button.said,.grid button.said{box-shadow:inset 0 0 0 4px var(--sun)}
+.opts button.yes,.grid button.yes{background:var(--sun)}
+.opts button.no{opacity:.5}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))}
+.grid button{background:var(--soft);padding:8px 6px;font-size:16px;position:relative}
+.grid button svg{width:58px;height:58px;margin:0 auto 4px}
+.grid button.no{opacity:.45}
+.grid b{position:absolute;top:4px;left:8px;font-size:20px}
+.shake{animation:sh .35s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.line{font:800 clamp(23px,3.4vw,32px)/1.2 "Baloo 2",sans-serif;background:var(--sun);border-radius:20px;padding:16px 20px;text-align:center}
+.pair{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.pair button{flex:1 1 160px;background:var(--soft);padding:10px}
+.pair button.hot,.hot{background:var(--sea);color:#fff}
+.press{display:block;width:100%;background:var(--sea);color:#fff;font-size:24px;padding:20px;touch-action:none;user-select:none;-webkit-user-select:none}
+.press.down{background:var(--ink)}
+.meter{height:16px;border-radius:9px;background:var(--soft);margin-top:10px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--sun)}
+.tool{display:grid;grid-template-columns:92px 1fr;gap:16px;align-items:center}
+.tool svg{width:92px;height:92px}
+ol{margin:4px 0 0;padding-left:24px}
+/* pages */
+.page{overflow:auto;background:var(--paper);height:100%}
+.page .bar{position:sticky;top:0;z-index:3}
+.in{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+.in h2{font-size:28px;line-height:1.1;margin:28px 0 8px}
+.in h2:first-child{margin-top:0}
+.words{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));margin-top:14px}
+.words button{background:var(--soft);padding:12px 8px;font-size:18px}
+.words button svg{width:72px;height:72px;margin:0 auto 6px}
+.words button.on{background:var(--sun)}
+#big{position:sticky;top:78px;z-index:2;min-height:84px;display:grid;place-items:center}
+.kit{display:grid;gap:22px 32px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-top:16px}
+.kit .off svg{filter:grayscale(1);opacity:.35}
+.kit h3{font-size:21px;line-height:1.1}
+.kit .tool{align-items:start}
+.kit button{background:var(--sea);color:#fff;padding:6px 14px;margin-top:8px}
+.plan{list-style:none;padding:0;margin:12px 0 0}
+.plan li{display:grid;grid-template-columns:104px 1fr;gap:4px 16px;padding:12px;border-top:2px solid var(--soft)}
+.plan li.now{background:var(--sun);border-radius:14px;border-color:transparent}
+.plan b{font-family:"Baloo 2",sans-serif}
+.set{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin-top:12px}
+.set label{display:block;font-size:16px}
+.set input,.set select{display:block;width:100%;margin-top:4px;min-height:48px;font:18px Andika,sans-serif;border:2px solid var(--ink);border-radius:12px;padding:6px 12px;background:#fff;color:var(--ink)}
+.in ul:not(.plan){padding-left:22px;margin:8px 0}
+.in li{margin-bottom:6px}
+.in a{color:var(--sea)}
+.small{font-size:15px}
+.blink{animation:bl 5s infinite;transform-box:fill-box;transform-origin:center}
+@keyframes bl{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.bob{animation:bo 2s ease-in-out infinite}
+@keyframes bo{50%{transform:translateY(-7px)}}
+@media(min-aspect-ratio:3/2) and (max-height:520px){#play{flex-direction:row}#stage{flex:1 1 44%;min-height:0}#panel{flex:1 1 56%;max-height:none;padding:14px 16px}}
+@media(max-aspect-ratio:4/5){#stage{flex:0 0 auto;height:min(76vw,52%)}#panel{flex:1;max-height:none}}
+@media(max-width:520px){.bar p{font-size:14px}.dock{gap:8px;padding:8px}.dock button{font-size:16px}.plan li{grid-template-columns:1fr}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid button{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="view" id="map">
+  <div class="bar"><h1>My school day</h1><p id="count"></p><button class="round" data-snd aria-label="Voice on or off"></button></div>
+  <div id="scroll"><div id="world"></div></div>
+  <div class="dock"><button id="toKit">My tools</button><button id="toWords" class="big">I need to say…</button><button id="toAdult">Grown-ups</button></div>
+</div>
+
+<div class="view" id="play" hidden>
+  <div id="stage"><div class="tl"><button class="round" id="home" aria-label="Back to the map"></button><div id="dots"></div><button class="round" data-snd aria-label="Voice on or off"></button></div><div id="pic"></div></div>
+  <div id="panel"><p id="say" aria-live="polite"></p><div id="body"></div><p id="note" hidden aria-live="polite"></p>
+    <div class="foot"><button class="quiet" id="again">Hear it again</button><button class="quiet" id="skip">Skip</button><button class="next" id="next">Next</button></div></div>
+</div>
+
+<div class="page" id="words" hidden>
+  <div class="bar"><button class="round" data-home aria-label="Back to the map"></button><h1>I need to say…</h1><button class="round" data-snd aria-label="Voice on or off"></button></div>
+  <div class="in"><p id="big" class="line">Tap a picture. Listen. Then you say it.</p><div class="words" id="wordlist"></div></div>
+</div>
+
+<div class="page" id="kit" hidden>
+  <div class="bar"><button class="round" data-home aria-label="Back to the map"></button><h1>My tools</h1><button class="round" data-snd aria-label="Voice on or off"></button></div>
+  <div class="in"><p id="kitsay"></p><div class="kit" id="kitlist"></div></div>
+</div>
+
+<div class="page" id="adult" hidden>
+  <div class="bar"><button class="round" data-home aria-label="Back to the map"></button><h1>For grown-ups</h1><p id="count2"></p></div>
+  <div class="in">
+    <h2>One stop a day until school starts</h2>
+    <p>Each stop takes about 5 minutes. The real-life practice beside it matters more than the game. Primary 1 starts on Monday, 4 January 2027.</p>
+    <ul class="plan" id="plan"></ul>
+    <h2>Make it match your child</h2>
+    <div class="set">
+      <label>Child's name<input id="s-name" maxlength="20" autocomplete="off"></label>
+      <label>Wake-up time on school days<input id="s-wake" type="time"></label>
+      <label>Who fetches from after-school care<input id="s-who" maxlength="24" autocomplete="off" placeholder="Mummy, Daddy, Grandma"></label>
+      <label>How the child in the game looks<select id="s-look"><option value="0">Short hair, light skin</option><option value="1">Short hair, tan skin</option><option value="2">Short hair, brown skin</option><option value="3">Curly hair, dark skin</option><option value="4">Ponytail, light skin</option><option value="5">Ponytail, brown skin</option></select></label>
+    </div>
+    <p class="small" style="margin-top:8px">Saved only in this browser. The 6:00 wake-up time is a starting guess: change it to fit the school's reporting time.</p>
+    <h2>How to get the most from it</h2>
+    <ul>
+      <li>Sit beside him. Let him say the yellow lines out loud, in a voice the teacher could hear across the room.</li>
+      <li>Every feeling is a right answer. Say "that makes sense" before you suggest a tool.</li>
+      <li>Practise the breathing and the turtle when he is calm. A tool learnt during a meltdown rarely sticks.</li>
+      <li>Let him pick the unhelpful choice if he wants to. He sees what happens next and tries again; nothing is lost.</li>
+      <li>Use the same words at home: "Do you need a turtle pause?"</li>
+      <li>After school, ask "What was one good thing and one hard thing?" It gets more than "How was school?"</li>
+    </ul>
+    <h2>Tell the teacher or a doctor if</h2>
+    <p>After the first few weeks he still has daily tummy aches, cannot sleep, refuses school, or tells you someone is hurting him. Early talks with the form teacher help.</p>
+    <p class="small" style="margin-top:20px">School date: <a href="https://www.moe.gov.sg/news/press-releases/20260714-school-terms-and-holidays-for-2027">MOE school terms for 2027</a>. The focus on naming feelings, taking turns, asking a trusted adult for help, packing the bag, early bedtimes and acting out school moments follows <a href="https://www.moe.gov.sg/news/edtalks/how-can-i-support-my-child-to-transition-smoothly-to-primary-1">MOE's advice on moving to Primary 1</a>. The stories, tool names and food price are made up for the game.</p>
+    <div class="pair"><button id="reset">Start the game over</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/* ---------- saved state ---------- */
+const KEY='my-school-day-1';
+let st={done:{},name:'',wake:'06:00',who:'',look:0,voice:true};
+try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const who=()=>st.who.trim()||'your family';
+
+/* ---------- voice and sounds ---------- */
+const syn=window.speechSynthesis;let voice=null,talk=0;
+const pickV=()=>{const v=syn?syn.getVoices():[];voice=['en-SG','en-GB','en-AU','en-US','en'].map(l=>v.find(x=>x.lang.replace('_','-').startsWith(l))).find(Boolean)||null};
+if(syn){pickV();syn.onvoiceschanged=pickV}
+function speak(list,force){ // list of text or {t,el}
+  if(!syn)return;const id=++talk;syn.cancel();document.querySelectorAll('.said').forEach(e=>e.classList.remove('said'));
+  if(!st.voice&&!force)return;
+  [].concat(list).forEach(x=>{const o=typeof x==='string'?{t:x}:x,u=new SpeechSynthesisUtterance(o.t);
+    if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-GB';u.rate=.88;u.pitch=1.08;
+    u.onstart=()=>{if(id===talk&&o.el)o.el.classList.add('said')};u.onend=()=>o.el&&o.el.classList.remove('said');syn.speak(u)})}
+let ac;function ding(ns){if(!st.voice)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ns.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.32)})}catch(e){}}
+const yay=()=>ding([523,659,784]),tick=()=>ding([587]),hmm=()=>ding([294]);
+
+/* ---------- people ---------- */
+const SK=['#ffdcc0','#f3c197','#d29868','#95603f'],SS=['#f3bd98','#dda274','#b27a4c','#774a2e'];
+const LOOK=[[0,'short','#2a1f1c'],[1,'short','#2a1f1c'],[2,'short','#1b1413'],[3,'curly','#1b1413'],[0,'pony','#2a1f1c'],[2,'pony','#1b1413']];
+function face(f,y,sk){const c='#2a1f2b',e=x=>`<g class="blink"><circle cx="${x}" cy="${y+4}" r="5" fill="${c}"/><circle cx="${x+1.6}" cy="${y+2}" r="1.7" fill="#fff"/></g>`,
+  arc=(x,d)=>`<path d="M${x-7} ${y+4}q7 ${d} 14 0" ${L}/>`,L=`fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"`,
+  brow=(a,b)=>`<path d="M-23 ${y-8+a}L-9 ${y-8+b}M23 ${y-8+a}L9 ${y-8+b}" ${L}/>`,m=d=>`<path d="${d}" ${L}/>`;
+  const bl=o=>`<ellipse cx="-25" cy="${y+15}" rx="7" ry="4.5" fill="#ef6a5a" opacity="${o}"/><ellipse cx="25" cy="${y+15}" rx="7" ry="4.5" fill="#ef6a5a" opacity="${o}"/>`;
+  return ({happy:()=>bl(.35)+e(-15)+e(15)+m(`M-10 ${y+17}q10 11 20 0`),
+  proud:()=>bl(.45)+arc(-15,-8)+arc(15,-8)+`<path d="M-12 ${y+15}h24q-2 15-12 15t-12-15z" fill="#8f2435"/><path d="M-10 ${y+16}h20v4h-20z" fill="#fff"/>`,
+  calm:()=>bl(.3)+arc(-15,7)+arc(15,7)+m(`M-7 ${y+19}q7 6 14 0`),
+  sad:()=>bl(.2)+brow(3,-3)+e(-15)+e(15)+m(`M-9 ${y+24}q9-9 18 0`)+`<path d="M-20 ${y+12}q-6 10 0 12 6-2 0-12z" fill="#5bb7e6"/>`,
+  worried:()=>bl(.2)+brow(2,-4)+e(-15)+e(15)+m(`M-10 ${y+21}q5-6 10 0t10 0`),
+  angry:()=>bl(.75)+brow(-4,4)+e(-15)+e(15)+m(`M-9 ${y+23}q9-7 18 0`),
+  sleepy:()=>bl(.2)+arc(-15,5)+arc(15,5)+`<ellipse cx="0" cy="${y+21}" rx="6" ry="7" fill="#8f2435"/>`,
+  shy:()=>bl(.8)+e(-15)+e(15)+m(`M-5 ${y+19}q5 4 10 0`)}[f]||(()=>''))()}
+function P(o){const a=o.adult,sk=SK[o.skin||0],ss=SS[o.skin||0],leg=a?96:46,bod=a?84:62,R=a?36:42,w=a?30:27,hip=-leg,sy=hip-bod,hy=sy-R*.8,hc=o.hc||'#2a1f1c',top=o.top||'#fdfdfb',bot=o.bot||'#2f6fb5',h=o.hair||'short';
+  const arm=(s,p)=>{const E={down:[34,hip-6],up:[50,sy-62],wave:[64,sy-26],out:[62,sy+32],tummy:[8,sy+44],cheek:[27,hy+24],hug:[-14,sy+30]}[p]||[34,hip-6],X=s*(w-5),Y=sy+14,ex=s*E[0],ey=E[1],mx=(X+ex)/2+s*(p==='tummy'||p==='cheek'||p==='hug'?16:3),my=(Y+ey)/2+(p==='cheek'?14:2);
+    return `<path d="M${X} ${Y}L${mx} ${my}L${ex} ${ey}" fill="none" stroke="${ss}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="M${X} ${Y}L${mx} ${my}" stroke="${o.shade||'#dbe4ea'}" stroke-width="17" stroke-linecap="round"/><circle cx="${ex}" cy="${ey}" r="8.5" fill="${sk}"/>`};
+  const [al,ar]=(o.arms||'down,down').split(',');
+  const cap=`<path d="M${-R-1} ${hy+3}A${R+1} ${R+1} 0 0 1 ${R+1} ${hy+3}Q${R*.8} ${hy-14} ${R*.3} ${hy-R*.45}Q${-R*.3} ${hy-R*.3} ${-R*.72} ${hy-R*.28}Q${-R*.9} ${hy-6} ${-R-1} ${hy+3}z" fill="${hc}"/><path d="M${-R*.55} ${hy-R*.68}Q0 ${hy-R*1.02} ${R*.45} ${hy-R*.75}" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="5" stroke-linecap="round"/>`;
+  const back={pony:`<path d="M${R*.6} ${hy-R*.5}q44 4 32 62q-24-8-28-44z" fill="${hc}"/><circle cx="${R*.78}" cy="${hy-R*.42}" r="7" fill="#e5483b"/>`,long:`<path d="M${-R-3} ${hy}Q${-R-8} ${hy+58} ${-R+8} ${hy+58}H${R-8}Q${R+8} ${hy+58} ${R+3} ${hy}z" fill="${hc}"/>`,bun:`<circle cx="0" cy="${hy-R-7}" r="17" fill="${hc}"/>`,tudung:`<path d="M${-R-8} ${hy+4}Q${-R-14} ${hy+70} 0 ${hy+76}Q${R+14} ${hy+70} ${R+8} ${hy+4}z" fill="${hc}"/>`}[h]||'';
+  const front=h==='tudung'?`<path fill-rule="evenodd" d="M${-R-8} ${hy+6}A${R+8} ${R+8} 0 0 1 ${R+8} ${hy+6}Q${R+6} ${hy+R+10} 0 ${hy+R+16}Q${-R-6} ${hy+R+10} ${-R-8} ${hy+6}zM${-R*.82} ${hy+4}Q${-R*.8} ${hy+R*.9} 0 ${hy+R*.95}Q${R*.8} ${hy+R*.9} ${R*.82} ${hy+4}Q${R*.7} ${hy-R*.72} 0 ${hy-R*.75}Q${-R*.7} ${hy-R*.72} ${-R*.82} ${hy+4}z" fill="${hc}"/>`
+   :h==='curly'?[[-34,-14],[-26,-30],[-9,-40],[10,-40],[27,-30],[35,-13]].map(p=>`<circle cx="${p[0]*R/42}" cy="${hy+p[1]*R/42}" r="${15*R/42}" fill="${hc}"/>`).join('')
+   :h==='bowl'?`<path d="M${-R-2} ${hy+8}A${R+2} ${R+2} 0 1 1 ${R+2} ${hy+8}L${R*.85} ${hy-8}H${-R*.85}z" fill="${hc}"/>`:cap;
+  return `<g transform="translate(${o.x||0} ${o.y||0}) scale(${o.s||1})"><ellipse cx="4" cy="2" rx="40" ry="7" fill="#17254d" opacity=".18"/>${back}
+  ${o.bag?`<rect x="${-w-9}" y="${sy+6}" width="${2*w+18}" height="56" rx="16" fill="#e5483b"/>`:''}
+  <path d="M-12 ${hip-4}V-6M12 ${hip-4}V-6" stroke="${a?bot:sk}" stroke-width="16"/>${a?'':`<path d="M-12 -14V-4M12 -14V-4" stroke="#fff" stroke-width="16"/>`}
+  <path d="M-24 0a11 9 0 0 1 21 0zM3 0a11 9 0 0 1 21 0z" fill="${a?'#33302f':'#f4f4f4'}" stroke="#17254d" stroke-opacity=".35"/>
+  <path d="M${-w+3} ${hip-16}H${w-3}L${w-1} ${hip+(a?10:18)}H2L0 ${hip+4}L-2 ${hip+(a?10:18)}H${-w+1}z" fill="${bot}"/>
+  <path d="M${-w+4} ${sy+4}Q0 ${sy-8} ${w-4} ${sy+4}Q${w+3} ${sy+30} ${w} ${hip-8}H${-w}Q${-w-3} ${sy+30} ${-w+4} ${sy+4}z" fill="${top}"/><path d="M${w*.35} ${sy-1}Q${w-2} ${sy} ${w-4} ${sy+4}Q${w+3} ${sy+30} ${w} ${hip-8}H${w*.45}z" fill="#17254d" opacity=".1"/>
+  ${a?'':`<path d="M-11 ${sy-1}L0 ${sy+13}L11 ${sy-1}" fill="none" stroke="#c9d6de" stroke-width="4"/>`}${o.bag?`<path d="M${-w+8} ${sy+2}V${hip-14}M${w-8} ${sy+2}V${hip-14}" stroke="#b8332a" stroke-width="7"/>`:''}
+  ${o.pass?`<path d="M-8 ${sy}L0 ${sy+34}L8 ${sy}" fill="none" stroke="#17254d" stroke-width="2.5"/><rect x="-9" y="${sy+32}" width="18" height="22" rx="3" fill="#fff" stroke="#17254d" stroke-width="2"/>`:''}
+  <circle cx="${-R}" cy="${hy+6}" r="8" fill="${ss}"/><circle cx="${R}" cy="${hy+6}" r="8" fill="${ss}"/><circle cx="0" cy="${hy}" r="${R}" fill="${sk}"/><path d="M${R*.5} ${hy-R*.86}A${R} ${R} 0 0 1 ${R*.1} ${hy+R*.99}Q${R*.95} ${hy+R*.4} ${R*.5} ${hy-R*.86}z" fill="${ss}" opacity=".45"/>
+  ${front}${face(o.face||'happy',hy)}${o.specs?`<g fill="none" stroke="#17254d" stroke-width="3"><circle cx="-15" cy="${hy+4}" r="11"/><circle cx="15" cy="${hy+4}" r="11"/><path d="M-4 ${hy+4}h8"/></g>`:''}${arm(-1,al)}${arm(1,ar||al)}</g>`}
+const me=(f,o)=>{const l=LOOK[st.look]||LOOK[0];return P(Object.assign({x:400,y:432,s:1.25,skin:l[0],hair:l[1],hc:l[2],face:f},o))};
+const K={mei:{skin:0,hair:'pony'},arjun:{skin:3,hair:'short',hc:'#17110f'},aisha:{skin:2,hair:'long',hc:'#1b1413'},wei:{skin:1,hair:'bowl',specs:1},ben:{skin:1,hair:'curly'},
+ miss:{adult:1,skin:1,hair:'bun',top:'#f0803c',shade:'#d9692a',bot:'#3b3f63',pass:1},care:{adult:1,skin:2,hair:'tudung',hc:'#0f7c8c',top:'#f6d6c8',shade:'#e3b7a5',bot:'#51406b',pass:1},
+ mum:{adult:1,skin:0,hair:'long',top:'#7a4fa3',shade:'#663f8c',bot:'#33415f'},aunty:{adult:1,skin:0,hair:'bowl',hc:'#77707a',top:'#e9c23c',shade:'#cfa726',bot:'#444'},guy:{adult:1,skin:1,hair:'short',top:'#6b7785',shade:'#566170',bot:'#33302f'}};
+const p=(n,x,f,o)=>P(Object.assign({x,y:430,s:1.15,face:f||'happy'},K[n],o));
+const head=(f,k)=>{const l=LOOK[st.look]||LOOK[0];return `<svg viewBox="-56 -208 112 112" aria-hidden="true">${P(Object.assign({face:f},k?K[k]:{skin:l[0],hair:l[1],hc:l[2]}))}</svg>`};
+const bub=(x,y,lines,left)=>{const w=Math.max(...lines.map(l=>l.length))*11.4+36,h=lines.length*27+22;return `<g><path d="M${x+(left?-10:10)} ${y+h-4}l${left?-22:22} 26l${left?40:-40} -24z" fill="#fff"/><rect x="${x-w/2}" y="${y}" width="${w}" height="${h}" rx="18" fill="#fff"/>${lines.map((l,i)=>`<text x="${x}" y="${y+30+i*27}" text-anchor="middle" font-family="Andika,sans-serif" font-size="21" fill="#17254d">${esc(l)}</text>`).join('')}</g>`};
+const clock=(x,y,r,t)=>{const [h,m]=t.split(':').map(Number),A=(d,l)=>`L${x+Math.sin(d)*l} ${y-Math.cos(d)*l}`;return `<circle cx="${x+3}" cy="${y+4}" r="${r}" fill="#17254d" opacity=".2"/><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#e5483b" stroke-width="7"/><path d="M${x} ${y}${A((h%12+m/60)*Math.PI/6,r*.45)}M${x} ${y}${A(m*Math.PI/30,r*.68)}" stroke="#17254d" stroke-width="5" stroke-linecap="round"/>`};
+
+/* ---------- places ---------- */
+const G=(id,a,b)=>`<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const tree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-8 0Q-3 -50 -10 -80H10Q5 -50 10 0z" fill="#7a4d35"/><circle cx="-28" cy="-95" r="36" fill="#2f8f5b"/><circle cx="28" cy="-100" r="38" fill="#267a4d"/><circle cx="0" cy="-125" r="42" fill="#45a86a"/></g>`;
+const bed=n=>`<defs>${n?G('w1','#111a45','#3a3f86'):G('w1','#33458f','#f9a98d')}</defs><rect width="800" height="450" fill="${n?'#4a5796':'#8fa6d6'}"/><rect y="360" width="800" height="90" fill="${n?'#7b5a5e':'#c08e6c'}"/><rect x="150" y="50" width="170" height="150" rx="8" fill="url(#w1)" stroke="#fff" stroke-width="10"/><path d="M235 50v150M150 125h170" stroke="#fff" stroke-width="6"/>${n?'<path d="M285 78a20 20 0 1 0 14 32a17 17 0 0 1-14-32z" fill="#fff3bf"/><circle cx="185" cy="90" r="3" fill="#fff"/><circle cx="205" cy="160" r="3" fill="#fff"/>':'<circle cx="278" cy="174" r="22" fill="#ffd977"/><rect x="145" y="196" width="180" height="12" fill="#fff"/>'}
+ <path d="M470 250h330v150H470z" fill="#e8eef9"/><path d="M455 290Q600 240 800 285V390H455z" fill="${n?'#d8574a':'#f0705f'}"/><path d="M455 340Q600 300 800 335V390H455z" fill="#17254d" opacity=".14"/><rect x="455" y="385" width="345" height="18" fill="#8a5a3c"/><rect x="640" y="236" width="140" height="48" rx="22" fill="#fff"/>${clock(480,110,46,n?'20:30':st.wake)}`;
+const gate=`<defs>${G('g1','#6cc3ea','#fbe3c0')}</defs><rect width="800" height="450" fill="url(#g1)"/><circle cx="640" cy="80" r="38" fill="#ffe28a"/><path d="M60 120h680v240H60z" fill="#fff4dc"/><path d="M60 100h680v28H60z" fill="#e5483b"/><path d="M60 128h680v12H60z" fill="#17254d" opacity=".14"/>${[0,1].map(r=>[0,1,2,3,4,5,6,7].map(i=>`<rect x="${88+i*82}" y="${156+r*78}" width="52" height="46" rx="4" fill="#7fbcd4"/><path d="M${88+i*82} ${156+r*78}h52l-52 40z" fill="#a9d8e8"/>`).join('')).join('')}<path d="M0 360h800v90H0z" fill="#d9c4a5"/><path d="M0 352h800v14H0z" fill="#5daa62"/>${tree(110,380,1)}${tree(700,378,1.05)}<path d="M200 200h26v190h-26zM574 200h26v190h-26z" fill="#17608a"/><path d="M190 172h420v44H190z" rx="6" fill="#17608a"/><text x="400" y="203" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="27" fill="#fff">Primary School</text>`;
+const board=t=>`<rect width="800" height="450" fill="#fbe9c6"/><rect y="350" width="800" height="100" fill="#cf9d6f"/><rect x="185" y="40" width="430" height="170" rx="6" fill="#1f6b5a" stroke="#a66a3f" stroke-width="10"/><text x="400" y="152" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="600" font-size="36" fill="#fff">${t}</text><rect x="40" y="60" width="110" height="150" fill="#9ed8ee" stroke="#fff" stroke-width="8"/><path d="M95 60v150" stroke="#fff" stroke-width="6"/><rect x="650" y="60" width="110" height="150" fill="#9ed8ee" stroke="#fff" stroke-width="8"/><path d="M705 60v150" stroke="#fff" stroke-width="6"/>`;
+const desk=(x,y,w)=>`<rect x="${x+8}" y="${y+14}" width="10" height="60" fill="#8c8f9a"/><rect x="${x+w-18}" y="${y+14}" width="10" height="60" fill="#8c8f9a"/><rect x="${x}" y="${y}" width="${w}" height="16" rx="5" fill="#e0a866"/><rect x="${x}" y="${y+16}" width="${w}" height="8" fill="#a8733f"/>`;
+const crowd=()=>{const N=['mei','arjun','aisha','wei','ben'],F=['happy','shy','worried','happy','calm'];let s='';for(let r=0;r<3;r++)for(let i=0;i<10;i++)s+=P(Object.assign({x:52+i*77+(r%2?18:0),y:300+r*46,s:.5+r*.09},K[N[(i*2+r)%5]],{face:F[(i+r*2)%5]}));return s};
+const cant=`<rect width="800" height="450" fill="#fde2b8"/><rect y="340" width="800" height="110" fill="#c9b8a4"/>${[['Noodles','#e5483b'],['Rice','#0f7c8c'],['Fruit and drinks','#f0a020']].map((s,i)=>`<g transform="translate(${20+i*258} 40)"><rect width="244" height="250" fill="#fff"/><rect width="244" height="52" fill="${s[1]}"/><text x="122" y="35" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="600" font-size="25" fill="#fff">${s[0]}</text><path d="M0 52h244v98H0z" fill="#6b5a62"/><path d="M0 52h244v14H0z" fill="#17254d" opacity=".3"/><path d="M0 150h244v100H0z" fill="#dfe6ea"/><path d="M0 150h244v14H0z" fill="#b5c1c9"/></g>`).join('')}`;
+const field=`<defs>${G('f1','#69c1ec','#d9f1f4')}</defs><rect width="800" height="450" fill="url(#f1)"/><path d="M0 230q200-60 400-10t400-20v250H0z" fill="#7cc47a"/><path d="M0 300q300-50 800 0v150H0z" fill="#5daa62"/>${tree(130,280,.9)}${tree(690,270,.8)}<path d="M330 250v-90h90v90M330 190h90" stroke="#e5483b" stroke-width="9" fill="none"/>`;
+const corr=`<rect width="800" height="450" fill="#d7ecee"/><path d="M0 340h800v110H0z" fill="#bfa98f"/><path d="M0 330h800v14H0z" fill="#0f7c8c"/>${[0,1,2].map(i=>`<g transform="translate(${60+i*250} 90)"><rect width="110" height="244" fill="#e8a24c"/><rect x="66" y="26" width="26" height="90" fill="#bfe6f5"/><circle cx="92" cy="140" r="6" fill="#17254d"/><rect x="24" y="-44" width="62" height="34" rx="6" fill="#17254d"/><text x="55" y="-20" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="600" font-size="21" fill="#fff">1${'ABC'[i]}</text><rect x="128" y="30" width="96" height="84" fill="#fff"/><rect x="136" y="38" width="34" height="30" fill="#ffc928"/><rect x="180" y="46" width="34" height="40" fill="#e5483b"/><rect x="138" y="76" width="36" height="28" fill="#0f7c8c"/></g>`).join('')}`;
+const care=`<rect width="800" height="450" fill="#f7cfae"/><rect y="345" width="800" height="105" fill="#d58f6c"/><ellipse cx="400" cy="415" rx="300" ry="34" fill="#0f7c8c"/><ellipse cx="400" cy="415" rx="250" ry="26" fill="#2b9aa8"/><g transform="translate(70 90)"><rect width="210" height="250" rx="6" fill="#a8683f"/>${[0,1,2].map(r=>`<rect x="12" y="${14+r*78}" width="186" height="64" fill="#7d4a2b"/>${[0,1,2,3,4,5].map(i=>`<rect x="${20+i*28}" y="${30+r*78-(i%3)*5}" width="22" height="${48+(i%3)*5}" fill="${['#e5483b','#ffc928','#fff','#0f7c8c','#7a4fa3','#f0803c'][(i+r*2)%6]}"/>`).join('')}`).join('')}</g><rect x="560" y="60" width="170" height="130" fill="#ffb36b" stroke="#fff" stroke-width="10"/><circle cx="645" cy="150" r="30" fill="#ffe28a"/><path d="M645 60v130" stroke="#fff" stroke-width="6"/><path d="M560 380q0-90 90-90t100 90z" fill="#7a4fa3"/><path d="M660 291q80 10 90 89h-70q20-50-20-89z" fill="#5c3a80"/>`;
+const table=`<path d="M170 330h460l50 60H120z" fill="#e0a866"/><path d="M120 390h560v16H120z" fill="#a8733f"/>`;
+const rocket=bad=>`<path d="M270 338h270l24 40H240z" fill="#fff"/><g transform="translate(400 358) rotate(90)"><path d="M0 -44q14 18 12 52H-12Q-14 -26 0 -44z" fill="#4fa3d8"/><path d="M-12 8l-10 14h10zM12 8l10 14H12z" fill="#e5483b"/><circle cx="0" cy="-12" r="5" fill="#ffc928"/></g>${bad?'<path d="M285 372Q360 340 420 366T548 345" fill="none" stroke="#e5483b" stroke-width="7" stroke-linecap="round"/>':''}`;
+const S=(...a)=>`<svg viewBox="0 0 800 450" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${a.join('')}</svg>`;
+
+/* ---------- small pictures ---------- */
+const I=(b)=>`<svg viewBox="0 0 64 64" aria-hidden="true">${b}</svg>`, k='#17254d',r='#e5483b',yl='#ffc928',te='#0f7c8c';
+const ic={
+ brush:I(`<path d="M10 44L44 14l7 7L18 52z" fill="${te}"/><path d="M42 8l14 14-6 5L37 14z" fill="#fff" stroke="${k}" stroke-width="2"/>`),
+ shirt:I(`<path d="M22 10l-16 10 6 12 7-4v28h26V28l7 4 6-12-16-10q-10 9-20 0z" fill="#fff" stroke="${k}" stroke-width="2.5"/><path d="M34 16q6-2 8-6l16 10-6 12-7-4v28h-9z" fill="${k}" opacity=".1"/>`),
+ bowl:I(`<path d="M6 30h52q-2 24-26 24T6 30z" fill="${r}"/><path d="M12 30q4-12 20-12t20 12z" fill="#fff3d0"/><path d="M40 8L30 28" stroke="${k}" stroke-width="4" stroke-linecap="round"/>`),
+ shoe:I(`<path d="M8 22h18l8 14 18 4q6 2 5 12H8z" fill="#fff" stroke="${k}" stroke-width="2.5"/><path d="M8 46h49v7H8z" fill="#9fb0bd"/><path d="M26 28l8-3M30 34l8-3" stroke="${k}" stroke-width="2.5"/>`),
+ bag:I(`<path d="M22 14q0-8 10-8t10 8" fill="none" stroke="${k}" stroke-width="4"/><rect x="12" y="13" width="40" height="45" rx="12" fill="${r}"/><rect x="18" y="34" width="28" height="18" rx="5" fill="#b8332a"/><path d="M18 27h28" stroke="${yl}" stroke-width="4"/>`),
+ bottle:I(`<rect x="24" y="6" width="16" height="10" rx="3" fill="${k}"/><rect x="18" y="16" width="28" height="42" rx="9" fill="#4fb3d8"/><rect x="18" y="30" width="28" height="14" fill="#fff"/>`),
+ pencil:I(`<rect x="6" y="28" width="52" height="24" rx="8" fill="${te}"/><path d="M8 38h48" stroke="${yl}" stroke-width="4"/><path d="M20 28V12l5-7 5 7v16z" fill="${yl}"/><path d="M36 28V14h9v14z" fill="${r}"/>`),
+ book:I(`<path d="M32 16Q20 8 6 12v38q14-4 26 4 12-8 26-4V12q-14-4-26 4z" fill="#fff" stroke="${k}" stroke-width="2.5"/><path d="M32 16v38" stroke="${k}" stroke-width="2.5"/><path d="M12 22q7-1 14 2M12 31q7-1 14 2" stroke="${te}" stroke-width="3"/><circle cx="45" cy="30" r="7" fill="${yl}"/>`),
+ wallet:I(`<rect x="8" y="16" width="48" height="36" rx="7" fill="#7a4fa3"/><rect x="38" y="27" width="20" height="14" rx="5" fill="${yl}"/><circle cx="45" cy="34" r="3" fill="${k}"/>`),
+ paper:I(`<path d="M14 6h28l10 10v42H14z" fill="#fff" stroke="${k}" stroke-width="2.5"/><path d="M21 24h22M21 34h22M21 44h14" stroke="${te}" stroke-width="3.5"/>`),
+ tablet:I(`<rect x="8" y="12" width="48" height="38" rx="6" fill="${k}"/><rect x="13" y="17" width="38" height="28" fill="#7fd0ee"/><path d="M28 24l12 7-12 7z" fill="#fff"/>`),
+ robot:I(`<path d="M32 4v8" stroke="${k}" stroke-width="3"/><rect x="16" y="12" width="32" height="20" rx="5" fill="#9fb0bd"/><circle cx="25" cy="22" r="4" fill="${r}"/><circle cx="39" cy="22" r="4" fill="${r}"/><rect x="12" y="35" width="40" height="22" rx="5" fill="${yl}"/>`),
+ pillow:I(`<path d="M8 16q24 6 48 0-5 16 0 32-24-6-48 0 5-16 0-32z" fill="#cfe3f5" stroke="${k}" stroke-width="2.5"/>`),
+ stop:I(`<path d="M20 34V14q0-4 4-4t4 4V8q0-4 4-4t4 4v5q0-4 4-4t4 4v7q0-3 3-3t4 4v18q0 19-17 19-11 0-16-10L10 36q-2-4 2-5t8 3z" fill="#f3c197" stroke="${k}" stroke-width="2.5"/>`),
+ walk:I(`<ellipse cx="22" cy="22" rx="9" ry="14" fill="${te}"/><circle cx="21" cy="44" r="7" fill="${te}"/><ellipse cx="43" cy="32" rx="9" ry="14" fill="${k}"/><circle cx="43" cy="54" r="7" fill="${k}"/>`),
+ tell:I(`<path d="M6 10h52v32H32L20 55V42H6z" fill="${yl}" stroke="${k}" stroke-width="2.5"/><path d="M16 21h32M16 30h20" stroke="${k}" stroke-width="4" stroke-linecap="round"/>`),
+ snack:I(`<path d="M32 18q-6-8-16-4T8 34q4 24 16 24 5 0 8-3 3 3 8 3 12 0 16-24 0-16-8-20t-16 4z" fill="${r}"/><path d="M32 18q0-10 8-13" stroke="#7a4d35" stroke-width="4" fill="none"/>`),
+ quiet:I(`<path d="M6 52q0-30 26-30t26 30z" fill="#7a4fa3"/><path d="M34 22q22 2 24 30H42q8-18-8-30z" fill="#5c3a80"/><path d="M42 6h12L42 18h12" fill="none" stroke="${k}" stroke-width="3.5"/>`),
+ push:I(`<circle cx="18" cy="18" r="9" fill="#f3c197"/><path d="M18 28v18M18 32l20 2" stroke="${k}" stroke-width="7" stroke-linecap="round"/><path d="M44 24l12 10-12 10" fill="none" stroke="${r}" stroke-width="6"/>`),
+ shout:I(`<path d="M8 26h12l22-14v40L20 38H8z" fill="${r}"/><path d="M49 22q6 10 0 20M55 15q10 17 0 34" stroke="${k}" stroke-width="4" fill="none"/>`),
+ loo:I(`<rect x="14" y="6" width="22" height="22" rx="4" fill="#dfe9ee" stroke="${k}" stroke-width="2.5"/><path d="M12 28h42q0 18-16 20v10H20V46Q12 40 12 28z" fill="#fff" stroke="${k}" stroke-width="2.5"/>`),
+ ask:I(`<circle cx="32" cy="32" r="26" fill="${te}"/><path d="M23 25q0-9 9-9t9 8q0 6-9 10v4" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="48" r="4" fill="#fff"/>`),
+ ear:I(`<path d="M18 26Q18 6 34 6t16 18q0 10-8 16t-10 14q-8 8-14-2" fill="#f3c197" stroke="${k}" stroke-width="3"/><path d="M26 26q0-10 8-10t8 9-9 12" fill="none" stroke="${k}" stroke-width="3"/><path d="M6 8l52 50" stroke="${r}" stroke-width="6"/>`),
+ lost:I(`<path d="M32 60Q10 36 10 24a22 22 0 0 1 44 0q0 12-22 36z" fill="${r}"/><circle cx="32" cy="24" r="10" fill="#fff"/>`),
+ house:I(`<path d="M6 32L32 8l26 24v3H6z" fill="${r}"/><path d="M13 33h38v24H13z" fill="#fff3d0"/><path d="M27 40h11v17H27z" fill="${te}"/>`),
+ ball:I(`<circle cx="32" cy="32" r="25" fill="${yl}"/><path d="M8 26q24 14 48 0M32 7q-14 24 0 50" fill="none" stroke="${r}" stroke-width="5"/>`),
+ sick:I(`<rect x="27" y="4" width="11" height="38" rx="5.5" fill="#fff" stroke="${k}" stroke-width="2.5"/><circle cx="32.5" cy="48" r="11" fill="${r}"/><path d="M32.5 48V18" stroke="${r}" stroke-width="5"/>`),
+ search:I(`<circle cx="26" cy="26" r="17" fill="#d9f1f7" stroke="${k}" stroke-width="5"/><path d="M39 39l17 17" stroke="${k}" stroke-width="8" stroke-linecap="round"/>`),
+ balloon:I(`<path d="M32 4q19 0 19 21T32 48 13 25 32 4z" fill="${r}"/><path d="M27 48h10l-5-5zM32 48q-6 6 0 13" fill="${r}" stroke="${k}" stroke-width="2"/><path d="M22 18q2-7 8-8" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/>`),
+ turtle:I(`<circle cx="54" cy="36" r="8" fill="#7cc47a"/><path d="M14 46h8v9h-8zM36 46h8v9h-8z" fill="#7cc47a"/><path d="M6 48Q6 18 28 18t22 30z" fill="#267a4d"/><path d="M18 30l10-6 10 6v10l-10 6-10-6z" fill="#45a86a"/><circle cx="56" cy="34" r="2" fill="${k}"/>`),
+ sunup:I(`<path d="M10 44a22 22 0 0 1 44 0z" fill="${yl}"/><path d="M4 48h56" stroke="${k}" stroke-width="4"/><path d="M32 6v9M8 18l7 7M56 18l-7 7" stroke="${yl}" stroke-width="5" stroke-linecap="round"/>`),
+ hello:I(`<path d="M4 8h36v26H22L12 44V34H4z" fill="${te}"/><path d="M26 28h34v22h-6v10L44 50H26z" fill="${yl}"/><path d="M13 21h18" stroke="#fff" stroke-width="4"/><path d="M35 39h17" stroke="${k}" stroke-width="4"/>`),
+ battery:I(`<rect x="6" y="18" width="46" height="28" rx="6" fill="#fff" stroke="${k}" stroke-width="3.5"/><path d="M54 27h6v10h-6z" fill="${k}"/><path d="M12 24h34v16H12z" fill="#45a86a"/><path d="M31 21L22 34h7l-3 10 11-14h-7z" fill="${yl}"/>`),
+ moon:I(`<path d="M40 6a27 27 0 1 0 18 40A24 24 0 0 1 40 6z" fill="${yl}"/><circle cx="50" cy="20" r="3" fill="${k}"/>`)};
+
+/* ---------- the story ---------- */
+const FE=[['happy','Happy'],['worried','Worried'],['shy','Shy'],['sad','Sad'],['angry','Angry'],['sleepy','Tired']];
+const OKF={happy:'Happy! What a lovely feeling.',worried:'Worried is okay. New things feel big at first.',shy:'Shy is okay. Lots of children feel shy too.',sad:'Sad is okay. You can tell someone when you feel sad.',angry:'Angry is okay. We can feel angry and still keep our hands gentle.',sleepy:'Tired is okay. Your body is working hard.'};
+const feel=(t,s)=>({k:'feel',t,s}),say=(t,s)=>({k:'say',t,s}),line=(t,l,a,s)=>({k:'line',t,l,a,s}),pick=(t,o,s)=>({k:'pick',t,o,s}),game=(g,t,s,x)=>Object.assign({k:'game',g,t,s},x);
+const stops=[
+{id:'wake',n:'Wake up',x:130,y:510,ic:'sunup',tool:'Stretch and go',how:['Stretch up tall','Put two feet on the floor','Walk to the toilet'],when:'When my bed feels too warm',steps:[
+ say('Ring, ring! It is still a bit dark outside. Today is a school day.',()=>S(bed(),me('sleepy',{arms:'cheek,down'}))),
+ feel('How does your body feel when you wake up early?',f=>S(bed(),me(f||'sleepy'))),
+ pick('Your bed is so warm. What can you do?',[['Stretch up tall, then put two feet on the floor.',1,'Up you go! Moving your body wakes it up.','happy'],['Hide under the blanket.',0,'So cosy! But now everyone must rush, and rushing feels bad. Try another way.','worried']],f=>S(bed(),me(f||'sleepy',{arms:f==='happy'?'up,up':'down,down'}))),
+ game('order','Get ready in order. What comes first?',f=>S(bed(),me(f||'calm')),{items:[['brush','Brush teeth'],['shirt','Wear uniform'],['bowl','Eat breakfast'],['shoe','Wear shoes'],['bag','Carry my bag']]}),
+ line('You are up, but you still feel sleepy. You can say:','Good morning! I feel sleepy. Can I have a hug?','Of course! Here is a big hug.',f=>S(bed(),p('mum',520,'happy',{s:1.1,arms:'out,down'}),me(f||'sleepy',{x:330})))]},
+{id:'gate',n:'Say bye-bye',x:330,y:560,ic:'balloon',tool:'Balloon breath',how:['Breathe in and fill the balloon','Blow out slowly','Do it three times'],when:'When my tummy feels jumpy',steps:[
+ say('Here is the school gate. So many children! It is time to say bye-bye.',()=>S(gate,p('mum',300,'happy',{arms:'down,out'}),me('worried',{bag:1,x:440}))),
+ feel('How do you feel at the gate?',f=>S(gate,p('mum',290),me(f||'worried',{bag:1,x:440}))),
+ game('breathe','Let us try balloon breath. Hold the button and breathe in. Let go and blow out slowly.',f=>S(gate,me(f||'worried',{x:300,bag:1,arms:'tummy,tummy'}),'<g transform="translate(520 330)"><g id="bal" transform="scale(.3)"><path d="M0 10Q-8 40 0 70" stroke="#17254d" stroke-width="3" fill="none"/><path d="M0 -190q92 0 92 98T0 0-92-92 0-190z" fill="#e5483b"/><path d="M30 -184q62 14 62 92Q88 -10 0 0 70-70 30-184z" fill="#b8332a"/><path d="M-10 0h20l-10-14z" fill="#b8332a"/><path d="M-54 -120q6-34 34-42" stroke="#fff" stroke-width="12" fill="none" stroke-linecap="round" opacity=".7"/></g></g>')),
+ pick('Now it is time to go in. What can you do?',[['Hug, high five, wave, and walk in.',1,'Quick and brave! They will come back for you after school.','proud'],['Hold on tight and do not let go.',0,'It is okay to want to hold on. But a long goodbye makes your tummy feel worse. Try a short one.','sad'],['Tell a teacher at the gate, "I feel scared."',1,'Good telling! The teacher will walk in with you.','happy']],f=>S(gate,p('mum',250,'happy',{arms:'down,wave'}),p('miss',600,'happy',{s:1.05}),me(f||'worried',{bag:1,x:425,arms:f&&f!=='sad'?'down,wave':'down,down'}))),
+ line('If you still feel scared at the gate, you can say:','I feel a bit scared. Can you walk with me?','Sure! Come, let us walk together.',f=>S(gate,p('miss',530,'happy',{arms:'out,down'}),me(f||'shy',{x:340,bag:1})))]},
+{id:'class',n:'30 new friends',x:510,y:505,ic:'hello',tool:'Hello key',how:['Look and smile','Say my name','Ask their name'],when:'When I do not know anyone',steps:[
+ say('Wow. This is your new class. There are about 30 children! You do not need to know everyone today. Just say hello to one.',()=>S(board('Welcome!'),crowd())),
+ feel('How do you feel in a big new class?',f=>S(board('Welcome!'),p('arjun',200,'shy',{s:.95}),p('mei',600,'happy',{s:.95}),me(f||'shy',{bag:1}))),
+ game('names','Tap each friend to say hello. Try to remember their names.',()=>S(board('Welcome!'),p('aisha',230,'happy',{arms:'wave,down'}),p('arjun',400),p('mei',570,'happy',{arms:'down,wave'})),{kids:[['aisha','Aisha','I like drawing'],['arjun','Arjun','I like football'],['mei','Mei','I like cats']]}),
+ pick('The boy beside you is very quiet. What can you do?',[['Smile and say, "Hi! I like your pencil case."',1,'He smiles back! He was feeling shy too.','happy'],['Say nothing all day.',0,'He was waiting for someone to say hello. One small hi can start a friendship.','sad'],['Pull his bag so he looks at you.',0,'He does not like that. Words work better than pulling.','worried']],f=>S(board('Welcome!'),p('wei',540,f==='happy'?'happy':'shy'),me(f||'shy',{x:310,arms:f==='happy'?'down,wave':'down,down'}))),
+ {k:'line',t:'Say hello to a new friend:',get l(){return st.name.trim()?`Hi! My name is ${st.name.trim()}. What is your name?`:'Hi! My name is… What is your name?'},a:'Hi! My name is Wei Jie. Want to sit together?',s:f=>S(board('Welcome!'),p('wei',540,'happy',{arms:'wave,down'}),me(f||'happy',{x:310,arms:'down,wave'}))}]},
+{id:'lesson',n:'Lesson time',x:690,y:565,ic:'stop',tool:'Hand up, wait, ask',how:['Put my hand up','Wait for the teacher to look','Ask in a clear voice'],when:'When I need the teacher',steps:[
+ say('Teacher asks a question. You know the answer! But 29 other children want to talk too.',()=>S(board('2 + 3 = ?'),p('miss',270,'happy',{y:380,s:1}),me('proud',{x:520}))),
+ game('hand','Put your hand up and keep holding the button. Wait until teacher calls you.',(f,x)=>S(board('2 + 3 = ?'),p('miss',250,'happy',{y:385,s:1,arms:f==='proud'?'down,out':'down,down'}),p('mei',420,'happy',{s:.9,arms:x&&x.other?'down,up':'down,down'}),me(f||'happy',{x:590,s:1.15,arms:x&&x.up?'up,down':'down,down'}))),
+ pick('Next question. Teacher picks someone else. What can you do?',[['Hand down, listen, and try again next time.',1,'That is class power! Teacher sees you waiting well.','calm'],['Shout the answer.',0,'Now nobody can hear, and Mei loses her turn. How would Mei feel? Try again.','worried'],['Never put my hand up again.',0,'Teacher cannot pick everyone each time. Your turn will come. Keep trying!','sad']],f=>S(board('4 + 1 = ?'),p('miss',250,'happy',{y:385,s:1}),p('mei',420,'happy',{s:.9,arms:'down,up'}),me(f||'worried',{x:590,s:1.15}))),
+ pick('Uh-oh. You need the toilet, but the lesson is not finished.',[['Put my hand up and tell teacher now.',1,'Yes! Your body needs it, so you ask. Teachers want you to tell them.','happy'],['Hold it until it hurts.',0,'Ouch. You do not have to wait for recess. It is always okay to ask.','sad'],['Walk out without telling.',0,'Teacher does not know where you are and gets worried. Tell her first.','worried']],f=>S(board('Lesson time'),p('miss',250,'happy',{y:385,s:1}),me(f||'worried',{x:520,arms:f==='happy'?'up,down':'tummy,tummy'}))),
+ line('Say it clearly, so teacher can hear you:','Excuse me, teacher. May I go to the toilet, please?','Yes, you may. Thank you for asking!',f=>S(board('Lesson time'),p('miss',260,'happy',{y:385,s:1,arms:'down,out'}),me(f||'happy',{x:520,arms:'up,down'})))]},
+{id:'group',n:'Group work',x:850,y:500,ic:'turtle',tool:'Turtle pause',how:['Stop, like a turtle in its shell','Count to five slowly','Say how I feel'],when:'When I feel hot and angry',steps:[
+ say('Now you work in a group. Four friends, one big paper. You are making a rocket!',()=>S(board('Our rocket'),p('aisha',200),p('arjun',335),p('mei',470),me('happy',{x:610,s:1.15}),table,rocket())),
+ pick('You want to draw the windows. Arjun wants to draw them too.',[['"You draw one, I draw one."',1,'Great idea! Now the rocket has two windows, and two happy friends.','happy'],['Grab the paper.',0,'Rip! Now nobody can draw. Try using your words.','worried'],['Say nothing and feel upset inside.',0,'Your idea matters too! Your friends cannot see inside your head. Tell them.','sad']],f=>S(board('Our rocket'),p('arjun',270,f==='happy'?'happy':'worried'),me(f||'worried',{x:520}),table,rocket())),
+ say('Oh no! Someone bumps your arm. A big red line goes right across your drawing.',()=>S(board('Our rocket'),p('mei',270,'worried'),me('angry',{x:520}),table,rocket(1))),
+ feel('How do you feel now?',f=>S(board('Our rocket'),p('mei',270,'worried'),me(f||'angry',{x:520}),table,rocket(1))),
+ game('turtle','Your body feels hot. Take a turtle pause. Tap slowly and count to five.',(f,x)=>S(board('Our rocket'),`<circle cx="400" cy="290" r="${190-(x||0)*22}" fill="${['#e5483b','#ee7043','#f4a04a','#ffd05a','#a9d8b0','#8fd3e0'][x||0]}"/>`,me(f||'angry',{arms:(x||0)>0?'hug,hug':'down,down'}),`<text x="${400}" y="140" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="84" fill="#fff" stroke="#17254d" stroke-width="3">${x||''}</text>`)),
+ line('Now your words can come out. Say:','I feel upset because my drawing got spoiled. Can you help me fix it?','Sorry! It was an accident. Let us turn the line into fire!',f=>S(board('Our rocket'),p('mei',270,f?'happy':'worried'),me(f||'calm',{x:520}),table,rocket(1)))]},
+{id:'recess',n:'Recess',x:1010,y:565,ic:'ball',tool:'Can I play?',how:['Watch the game first','Ask, "Can I play too?"','If they say no, ask someone else'],when:'When I want to join in',steps:[
+ say('Ding! It is recess. The canteen is loud and full of people. Your tummy says grrr.',()=>S(cant,p('ben',190,'happy',{s:.95}),p('aisha',610,'happy',{s:.95}),me('worried'))),
+ pick('The noodle queue is long. What can you do?',[['Stand behind the last person and wait.',1,'Good queueing! It moves faster than you think.','calm'],['Squeeze in front.',0,'"Hey! We were waiting!" Your friends feel it is not fair. Go to the back.','worried'],['Do not eat anything.',0,'Your tummy will growl in the next lesson. Food helps you think and play.','sad']],f=>S(cant,p('aunty',150,'happy',{y:330,s:.8}),p('arjun',250,'happy',{s:.95}),p('mei',370,'happy',{s:.95}),me(f||'worried',{x:510,s:1.15}))),
+ game('pay','Your turn! Noodles cost 2 dollars. Tap the coins to pay.',f=>S(cant,p('aunty',240,'happy',{y:350,s:1}),me(f||'happy',{x:460,arms:'out,down'}))),
+ line('Tell the aunty what you want:','Hello Aunty! One noodles, please. Thank you!','Here you are! Careful, it is hot.',f=>S(cant,p('aunty',250,'happy',{y:350,s:1,arms:'down,out'}),me(f||'happy',{x:470}))),
+ pick('You finish eating. Some children are playing catching. You want to play too.',[['Watch first, then ask, "Can I play too?"',1,'You asked so nicely! Now they know you want to play.','happy'],['Run in and grab someone.',0,'They do not know you are playing. They think you are being rough. Ask first.','worried'],['Stand far away and hope.',0,'They cannot see that you want to play. A few words will help.','sad']],f=>S(field,p('ben',210,'happy',{s:.9,arms:'out,up'}),p('mei',330,'proud',{s:.9,arms:'up,out'}),me(f||'shy',{x:550}))),
+ pick('They say, "Not now, we are in the middle of a game." Ouch. What can you do?',[['"Okay, next round?" Or ask another friend.',1,'Strong! A no is about the game, not about you.','calm'],['Kick their ball away.',0,'Now everyone is upset, and they will not want to play later. Try balloon breath first.','angry'],['Tell a teacher, "I have no one to play with."',1,'Good telling! The teacher can help you find a friend.','happy']],f=>S(field,p('ben',210,'worried',{s:.9}),p('mei',330,'happy',{s:.9}),me(f||'sad',{x:550}))),
+ line('Practise your joining words:','Hi! Can I play with you?','Yes! You can be on my team!',f=>S(field,p('arjun',290,'happy',{arms:'down,wave'}),me(f||'happy',{x:510,arms:'wave,down'})))]},
+{id:'uhoh',n:'Uh-oh moments',x:1165,y:505,ic:'tell',tool:'Strong stop voice',how:['Say, "Stop. I do not like that."','Walk away','Tell a grown-up'],when:'When someone bothers me',steps:[
+ say('Sometimes things go wrong at school. That happens to everybody. You have words for it!',()=>S(corr,me('worried',{bag:1}))),
+ pick('Your water bottle is gone! What can you do?',[['Look around, then tell teacher.',1,'Clever! Look first, then ask for help.','happy'],['Cry and tell nobody.',0,'It is okay to cry. But if nobody knows, nobody can help. Tell someone.','sad'],['Take another bottle.',0,'That one belongs to someone else. Then they lose theirs too.','worried']],f=>S(corr,p('miss',230,'happy',{s:1.05}),me(f||'sad',{x:480}))),
+ line('Say what you need:','Teacher, I cannot find my water bottle. Can you help me, please?','Yes! Let us check the lost and found box.',f=>S(corr,p('miss',250,'happy',{s:1.05,arms:'down,out'}),me(f||'worried',{x:480}))),
+ game('order','A boy keeps poking your back. You do not like it. What do you do first?',f=>S(corr,p('ben',250,'happy',{arms:'down,out'}),me(f||'angry',{x:470})),{items:[['stop','Say stop'],['walk','Walk away'],['tell','Tell a grown-up']]}),
+ line('Stand tall. Use a strong voice, not a shouting voice:','Stop. I do not like that.','Oh. Okay, I will stop.',f=>S(corr,p('ben',250,'worried'),me(f||'calm',{x:470,arms:'out,down'}))),
+ pick('He says, "Do not tell teacher!" What do you do?',[['Tell a grown-up anyway.',1,'Yes! Telling to stay safe is always right. You are not in trouble.','proud'],['Keep it a secret.',0,'Secrets that hurt should not stay inside. Tell your teacher or your family. They want to know.','sad']],f=>S(corr,p('ben',270,'angry'),me(f||'worried',{x:480}))),
+ pick('All the corridors look the same. You cannot find your class!',[['Stop, and ask a teacher or a grown-up with a school pass.',1,'Well done! They will walk you to your class.','happy'],['Keep running around.',0,'Now you are more lost, and tired. Stop and ask.','worried'],['Go out of the school gate.',0,'Always stay inside the school. It is the safe place. Ask a teacher inside.','sad']],f=>S(corr,f==='happy'?p('miss',230,'happy',{s:1.05,arms:'down,out'}):'',me(f||'worried',{x:480,bag:1})))]},
+{id:'care',n:'After-school care',x:1320,y:565,ic:'battery',tool:'Recharge',how:['Drink some water','Sit in a quiet place','Tell someone, "I am tired"'],when:'When my battery is low',steps:[
+ say('School is over! But it is not home time yet. First, you go to after-school care. New room, new teacher, new friends.',()=>S(care,p('care',540,'happy',{arms:'wave,down'}),me('shy',{x:330,bag:1}))),
+ feel('How do you feel about going to a new place after school?',f=>S(care,p('care',560),me(f||'shy',{x:350,bag:1}))),
+ pick('Someone you do not know says, "Come, I will take you there." What do you do?',[['Stay with my teacher until my teacher says yes.',1,'Very safe! Only go with the person your teacher and your family told you about.','proud'],['Follow them.',0,'Stop! We do not go with someone we do not know, even if they are nice. Go back to your teacher.','worried']],f=>S(gate,p('guy',580,'happy',{s:1.05,arms:'out,down'}),f==='proud'?p('miss',260,'happy',{s:1.05}):'',me(f||'worried',{x:400,bag:1}))),
+ game('find','Your battery is low after a long day. Find four things that charge you up.',f=>S(care,me(f||'sleepy',{x:420})),{n:4,items:[['bottle','Drink water',1],['snack','Eat a snack',1],['quiet','Rest quietly',1],['tell','Say "I am tired"',1],['push','Push someone',0,'Pushing makes two people feel bad. Pick something that helps your body.'],['shout','Shout loudly',0,'Shouting uses up even more battery! Pick something calm.']]}),
+ pick('The homework looks hard, and you are tired.',[['Ask, "Can you help me with this one?"',1,'Asking is smart. Even grown-ups ask for help.','happy'],['Hide it in my bag.',0,'It will still be there tonight, when you are even more tired. Ask now.','worried'],['Crumple the paper.',0,'Now it is hard and crumpled! Try a turtle pause, then ask.','angry']],f=>S(care,p('care',560,'happy',{arms:'out,down'}),me(f||'sad',{x:350}))),
+ {k:'pick',get t(){return `Other children are going home. You are still waiting for ${who()}.`},o:[['Draw or play while I wait.',1,'Time goes faster when you play. Your turn to go home is coming!','happy'],['Stand at the door and cry alone.',0,'It is okay to miss home. You do not need to be alone. Tell the teacher.','sad'],['Tell the teacher, "I miss home."',1,'Good telling! The teacher will stay near you.','calm']],s:f=>S(care,p('care',580,'happy'),me(f||'sad',{x:350}))},
+ line('When you miss home, you can say:','I miss home. Can you sit with me for a while?','Of course. Shall we read a book together?',f=>S(care,p('care',530,'happy',{arms:'out,down'}),me(f||'sad',{x:350})))]},
+{id:'night',n:'Bedtime',x:1480,y:505,ic:'moon',tool:'Tell my day',how:['One good thing','One hard thing','One thing for tomorrow'],when:'When my head is full',steps:[
+ say('Home at last! Let us get ready for tomorrow, so the morning is easy.',()=>S(bed(1),me('happy'))),
+ game('find','Pack your school bag. Find the five things you need.',f=>S(bed(1),me(f||'happy',{x:380})),{n:5,items:[['pencil','Pencil case',1],['bottle','Water bottle',1],['wallet','Wallet',1],['book','Storybook',1],['paper','Homework',1],['robot','Toy robot',0,'Robot stays home, safe on your shelf. He will wait for you!'],['tablet','Tablet',0,'The tablet stays at home. School has lots to do.'],['pillow','Pillow',0,'Ha ha! The pillow is for your bed tonight.']]}),
+ feel('What was your biggest feeling today?',f=>S(bed(1),me(f||'calm'))),
+ line('Tell your grown-up about your day. Finish the sentences yourself:','The best part today was… The hard part was…','Thank you for telling me. I love hearing about your day.',f=>S(bed(1),p('mum',540,'happy',{s:1.1,arms:'out,down'}),me(f||'happy',{x:340}))),
+ pick('It is bedtime, and you want to watch one more show.',[['Lights off. A big day needs a big sleep.',1,'Good night! Tomorrow you will wake up strong.','calm'],['Just one more. And one more.',0,'Now tomorrow morning feels heavy and grumpy. Sleep now, watch another day.','sleepy']],f=>S(bed(1),me(f||'sleepy')))]}];
+
+const NEED=[['loo','Toilet','May I go to the toilet, please?'],['sick','I feel sick','Teacher, I do not feel well.'],['bottle','Thirsty','May I drink some water, please?'],['ask','I do not understand','I do not understand. Can you show me again, please?'],['search','Lost my thing','I cannot find my things. Can you help me look, please?'],['lost','I am lost','Excuse me, I am lost. Can you take me to my class, please?'],['stop','Stop!','Stop. I do not like that.'],['tell','Someone hurt me','Teacher, someone hurt me. I need help.'],['ear','Too noisy','It is too noisy for me. Can I sit somewhere quiet?'],['ball','Play with me','Hi! Can I play with you?'],['quiet','I need a break','I am tired. Can I take a short break, please?'],['house','I miss home','I miss home. Can you sit with me for a while?']];
+
+/* ---------- map ---------- */
+const nDone=()=>stops.filter(s=>st.done[s.id]).length, nextStop=()=>stops.find(s=>!st.done[s.id])||stops[0];
+const sleeps=()=>{const n=new Date();return Math.round((new Date(2027,0,4)-new Date(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)};
+const left=()=>{const d=sleeps();return d>1?d+' sleeps to school':d===1?'1 sleep to school':d===0?'School starts today!':'I go to Primary 1'};
+function drawMap(){
+  $('count').textContent=`${left()}. ${nDone()} of 9 tools`;$('count2').textContent=left();
+  const nx=nextStop(),pts=stops.map(s=>[s.x,s.y]);let d=`M-20 540L${pts[0]}`;for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],m=(a[0]+b[0])/2;d+=`C${m} ${a[1]} ${m} ${b[1]} ${b}`}d+='L1640 540';
+  const flat=(x,y,w,h,c,lit)=>{let s=`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/><rect x="${x+w*.72}" y="${y}" width="${w*.28}" height="${h}" fill="#17254d" opacity=".16"/>`;for(let r=0;r<Math.floor((h-20)/38);r++)for(let i=0;i<Math.floor((w-14)/34);i++)s+=`<rect x="${x+14+i*34}" y="${y+18+r*38}" width="20" height="20" rx="2" fill="${(i*3+r*5)%4<lit?'#ffe08a':'#5c74a8'}"/>`;return s};
+  $('world').innerHTML=`<svg viewBox="0 0 1600 640" preserveAspectRatio="xMidYMax slice" role="group" aria-label="Map of the school day">
+  <defs><linearGradient id="sk"><stop stop-color="#2d3b80"/><stop offset=".09" stop-color="#e98f86"/><stop offset=".2" stop-color="#ffd9a0"/><stop offset=".32" stop-color="#8ed3ee"/><stop offset=".62" stop-color="#5fb9e6"/><stop offset=".78" stop-color="#ffc98a"/><stop offset=".87" stop-color="#e0735f"/><stop offset="1" stop-color="#1c2459"/></linearGradient>
+  <linearGradient id="gd"><stop stop-color="#3f7a6a"/><stop offset=".25" stop-color="#69b56c"/><stop offset=".7" stop-color="#69b56c"/><stop offset="1" stop-color="#2c4f63"/></linearGradient></defs>
+  <rect width="1600" height="640" fill="url(#sk)"/>
+  <circle cx="275" cy="330" r="60" fill="#ffe9a8"/><circle cx="800" cy="95" r="44" fill="#fff2b3"/><path d="M1500 70a42 42 0 1 0 34 66a36 36 0 0 1-34-66z" fill="#fff3bf"/>${[[40,60],[90,130],[1420,50],[1570,170],[1400,170],[1560,40]].map(s=>`<circle cx="${s[0]}" cy="${s[1]}" r="4" fill="#fff"/>`).join('')}
+  ${[[430,130,1],[960,170,1.2],[650,90,.8],[1180,120,1]].map(c=>`<path transform="translate(${c[0]} ${c[1]}) scale(${c[2]})" d="M-60 20a22 22 0 0 1 14-40 34 34 0 0 1 62-8 26 26 0 0 1 40 48z" fill="#fff" opacity=".9"/>`).join('')}
+  <path d="M0 400q120-60 260-20t300-30 320 10 330-10 390 20v270H0z" fill="#4f8f9b" opacity=".45"/>
+  ${flat(20,190,108,280,'#cf9aa0',2)}${flat(136,240,90,230,'#e6b9a5',1)}
+  <path d="M430 270h560v210H430z" fill="#fff4dc"/><path d="M880 270h110v210H880z" fill="#17254d" opacity=".1"/><path d="M416 250h588v26H416z" fill="#e5483b"/><path d="M640 196h140v60H640z" fill="#fff4dc"/><path d="M628 184h164v18H628z" fill="#e5483b"/>${clock(710,228,20,'07:30')}${[0,1].map(r=>[0,1,2,3,4,5,6,7,8,9].map(i=>`<rect x="${452+i*53}" y="${296+r*66}" width="34" height="36" fill="#6fb3cf"/><path d="M${452+i*53} ${296+r*66}h34l-34 30z" fill="#a9d8e8"/>`).join('')).join('')}
+  <path d="M1036 400h150v80h-150z" fill="#fde2b8"/><path d="M1020 402l91-44 91 44z" fill="#0f7c8c"/>
+  <path d="M1240 340h170v140h-170z" fill="#f7cfae"/><path d="M1370 340h40v140h-40z" fill="#17254d" opacity=".14"/><path d="M1230 340h190l-12 34H1242z" fill="#7a4fa3"/><rect x="1258" y="392" width="56" height="50" fill="#ffe08a"/><rect x="1334" y="392" width="40" height="88" fill="#a8683f"/><rect x="1262" y="306" width="126" height="30" rx="6" fill="#fff"/><text x="1325" y="328" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="600" font-size="19" fill="#17254d">After-school</text>
+  ${flat(1452,230,120,250,'#7d6a9a',3)}
+  <path d="M0 470q200-40 420 0t460-6 420 4 300-6v178H0z" fill="url(#gd)"/>${tree(270,480,.8)}${tree(400,476,.7)}${tree(1015,486,.75)}${tree(1220,484,.7)}${tree(1432,482,.65)}
+  <path d="${d}" fill="none" stroke="#17254d" stroke-opacity=".2" stroke-width="54" transform="translate(0 7)"/><path d="${d}" fill="none" stroke="#fbe6bd" stroke-width="48"/>
+  ${stops.map(s=>{const ok=st.done[s.id],cur=s===nx;return `<g role="button" tabindex="0" data-id="${s.id}" aria-label="${s.n}${ok?', done':''}"><circle cx="${s.x}" cy="${s.y+5}" r="37" fill="#17254d" opacity=".3"/><circle cx="${s.x}" cy="${s.y}" r="36" fill="${ok?'#ffc928':cur?'#e5483b':'#fff'}"/><circle cx="${s.x}" cy="${s.y}" r="28" fill="${ok?'#fff':'#fffdf8'}"/><g transform="translate(${s.x-19} ${s.y-19}) scale(.6)">${ic[s.ic].replace(/<\/?svg[^>]*>/g,'')}</g>${ok?`<g transform="translate(${s.x+26} ${s.y-26})"><circle r="13" fill="#0f7c8c"/><path d="M-6 0l4 5 8-9" fill="none" stroke="#fff" stroke-width="4"/></g>`:''}
+   <rect x="${s.x-s.n.length*5-13}" y="${s.y+36}" width="${s.n.length*10+26}" height="30" rx="15" fill="#17254d"/><text x="${s.x}" y="${s.y+57}" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="600" font-size="19" fill="#fff">${s.n}</text></g>`}).join('')}
+  <g class="bob" style="pointer-events:none">${me(nDone()===9?'proud':'happy',{x:nx.x,y:nx.y-34,s:.62,bag:1,arms:'down,wave'})}</g></svg>`;
+  fit();
+}
+function fit(){const b=$('scroll'),h=b.clientHeight;if(!h)return;const w=Math.max(b.clientWidth,Math.round(h*2.5));$('world').style.width=w+'px';const n=nextStop(),sc=Math.max(w/1600,h/640);b.scrollLeft=(w-1600*sc)/2+n.x*sc-b.clientWidth/2}
+const mapRO=new ResizeObserver(fit);mapRO.observe($('scroll'));
+
+/* ---------- moving between screens ---------- */
+let timers=[],raf=0,cur=null,at=0;
+const later=(f,ms)=>timers.push(setTimeout(f,ms)),stopAll=()=>{timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);raf=0};
+function show(id){stopAll();speak([]);['map','play','words','kit','adult'].forEach(v=>$(v).hidden=v!==id);if(id==='map')drawMap()}
+function start(id){cur=stops.find(s=>s.id===id);at=0;show('play');step()}
+const pic=h=>{$('pic').innerHTML=h;const s=$('pic').firstElementChild;if(s)s.style.cssText='position:absolute;inset:0;width:100%;height:100%'};
+const note=(t,good)=>{const n=$('note');n.hidden=!t;n.textContent=t||'';n.className=good?'good':'';if(t)requestAnimationFrame(()=>n.scrollIntoView({block:'nearest'}))};
+const ready=()=>{$('next').hidden=false;$('skip').hidden=true;requestAnimationFrame(()=>$('next').scrollIntoView({block:'nearest'}))};
+let replay=()=>{};
+function step(){
+  stopAll();note('');const n=cur.steps.length+1;$('dots').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<=at?'on':''}"></i>`).join('');
+  $('next').hidden=true;$('next').textContent='Next';$('skip').hidden=false;$('again').hidden=false;$('panel').scrollTop=0;
+  if(at>=cur.steps.length)return win();
+  const s=cur.steps[at],B=$('body');B.innerHTML='';$('say').textContent=s.t;pic(s.s());
+  ({say(){ready();replay=()=>speak(s.t)},
+  feel(){B.innerHTML=`<div class="grid">${FE.map(f=>`<button data-f="${f[0]}">${head(f[0])}${f[1]}</button>`).join('')}</div>`;const bs=[...B.querySelectorAll('button')];
+    bs.forEach(b=>b.onclick=()=>{bs.forEach(x=>x.classList.toggle('yes',x===b));tick();pic(s.s(b.dataset.f));note(OKF[b.dataset.f],1);speak(OKF[b.dataset.f]);ready()});
+    replay=()=>speak([s.t,...bs.map(b=>({t:b.textContent,el:b}))])},
+  pick(){B.innerHTML=`<div class="opts">${mix(s.o.map((o,i)=>i)).map(i=>`<button data-i="${i}">${esc(s.o[i][0])}</button>`).join('')}</div>`;const bs=[...B.querySelectorAll('button')];
+    bs.forEach(b=>b.onclick=()=>{const o=s.o[b.dataset.i];pic(s.s(o[3]));note(o[2],o[1]);speak(o[2]);if(o[1]){yay();b.classList.add('yes');ready()}else{hmm();b.classList.add('no')}});
+    replay=()=>speak([s.t,...bs.map(b=>({t:b.textContent,el:b}))])},
+  line(){B.innerHTML=`<p class="line">${esc(s.l)}</p><div class="pair"><button id="hear">Listen</button><button id="said" class="hot">I said it out loud!</button></div>`;
+    $('hear').onclick=()=>speak(s.l,true);$('said').onclick=()=>{yay();pic(s.s('proud'));note('They say: “'+s.a+'”',1);speak(s.a);ready()};
+    replay=()=>speak([s.t,s.l])},
+  game(){games[s.g](s,B)}})[s.k]();
+  if(s.k==='game'&&!s.own)replay=()=>speak(s.t);
+  replay();
+}
+function finish(s,t){yay();pic(s.s('proud',s.g==='turtle'?5:s.g==='hand'?{up:1}:undefined));note(t,1);speak(t);ready()}
+function hold(b,on,off){let d=false;const a=()=>{if(!d){d=true;b.classList.add('down');on()}},z=()=>{if(d){d=false;b.classList.remove('down');off()}};
+  b.onpointerdown=e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}b.focus();a()};b.onpointerup=b.onpointercancel=b.onblur=z;b.oncontextmenu=e=>e.preventDefault();
+  b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();a()}};b.onkeyup=z}
+const games={
+ order(s,B){let n=0;B.innerHTML=`<div class="grid">${mix(s.items.map((_,i)=>i)).map(i=>`<button data-i="${i}">${ic[s.items[i][0]]}${s.items[i][1]}</button>`).join('')}</div>`;
+  B.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(b.classList.contains('yes'))return;if(+b.dataset.i===n){n++;b.classList.add('yes');b.insertAdjacentHTML('beforeend',`<b>${n}</b>`);tick();if(n===s.items.length)finish(s,'You did it, all in order!');else{note('');speak(s.items[n-1][1])}}
+   else{hmm();b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');const t=n?`Not yet. What comes after "${s.items[n-1][1]}"?`:'Not yet. Something else comes first.';note(t);speak(t)}})},
+ find(s,B){let n=0;B.innerHTML=`<div class="grid">${mix(s.items.map((_,i)=>i)).map(i=>`<button data-i="${i}">${ic[s.items[i][0]]}${s.items[i][1]}</button>`).join('')}</div>`;
+  B.querySelectorAll('button').forEach(b=>b.onclick=()=>{const o=s.items[b.dataset.i];if(b.classList.contains('yes'))return;if(o[2]){b.classList.add('yes');n++;tick();note('');if(n===s.n)finish(s,'You found them all!');else speak(o[1])}else{hmm();b.classList.add('no');note(o[3]);speak(o[3])}})},
+ breathe(s,B){let v=0,full=false,on=false,c=0,last=0;B.innerHTML=`<button class="press" id="press">Hold to breathe in</button><div class="meter"><i id="mt"></i></div>`;const b=$('press');
+  const loop=t=>{const dt=Math.min(.05,(t-last)/1000);last=t;v=Math.max(0,Math.min(1,v+(on?dt/3.5:-dt/4)));const e=$('bal');if(e)e.setAttribute('transform',`scale(${.3+v*.85})`);
+    if(v>=1&&!full){full=true;tick();b.textContent='Let go and blow out slowly'}
+    if(!on&&v===0){if(full){full=false;c++;$('mt').style.width=c/3*100+'%';if(c>=3){b.disabled=true;b.textContent='Three balloon breaths!';finish(s,'Well done. Your tummy feels softer now.');return}b.textContent=`Again. ${3-c} more`}raf=0;return}raf=requestAnimationFrame(loop)};
+  hold(b,()=>{on=true;if(!full)b.textContent='In… in… in…';if(!raf&&c<3){last=performance.now();raf=requestAnimationFrame(loop)}},()=>{on=false;if(c<3)b.textContent=full?'Blow out… slowly…':'Try a longer breath in'})},
+ hand(s,B){let t0=0,ph=0,ok=false;const D=9000;B.innerHTML=`<button class="press" id="press">Hold to keep my hand up</button><div class="meter"><i id="mt"></i></div>`;const b=$('press');
+  const loop=t=>{const x=t-t0;$('mt').style.width=Math.min(100,x/D*100)+'%';
+    if(ph===0&&x>2500){ph=1;pic(s.s('calm',{up:1,other:1}));note('Teacher: "Let me hear Mei first." Keep waiting…');speak('Let me hear Mei first.')}
+    if(ph===1&&x>5800){ph=2;pic(s.s('calm',{up:1}));note('Teacher: "Good try, Mei. Anyone else?" Keep your hand up…');speak('Good try, Mei. Anyone else?')}
+    if(x>D){ok=true;b.disabled=true;b.textContent='You waited!';finish(s,'Teacher: "Yes, your turn! Five is right. Thank you for waiting."');return}raf=requestAnimationFrame(loop)};
+  hold(b,()=>{if(ok)return;t0=performance.now();ph=0;note('');pic(s.s('happy',{up:1}));raf=requestAnimationFrame(loop)},()=>{if(ok)return;cancelAnimationFrame(raf);$('mt').style.width=0;pic(s.s('happy'));note('Your hand went down. Waiting is hard! Try again.');speak('Your hand went down. Waiting is hard! Try again.')})},
+ turtle(s,B){let c=0,last=0;B.innerHTML='<button class="press" id="press">Tap slowly: 1</button>';const b=$('press'),F=['angry','angry','worried','worried','calm','calm'];
+  b.onclick=()=>{if(c>=5)return;const t=performance.now();if(last&&t-last<900){note('Slowly, like a turtle. Breathe between each tap.');last=t;return}last=t;c++;note('');pic(s.s(F[c],c));if(c===5){b.disabled=true;b.textContent='Five!';speak('Five');later(()=>finish(s,'The hot feeling is getting smaller. You are in charge of your body.'),900)}else{speak(String(c));b.textContent='Tap slowly: '+(c+1)}}},
+ names(s,B){const met=new Set();let q=null,left=mix(s.kids);const draw=()=>{B.innerHTML=`<div class="grid">${s.kids.map(x=>`<button data-k="${x[0]}">${head('happy',x[0])}${q?'?':x[1]}</button>`).join('')}</div>`;
+   B.querySelectorAll('button').forEach(b=>b.onclick=()=>{const x=s.kids.find(z=>z[0]===b.dataset.k);
+    if(!q){met.add(x[0]);b.classList.add('yes');tick();const t=`Hi! I am ${x[1]}. ${x[2]}.`;note(t,1);speak(t);if(met.size===3){timers.forEach(clearTimeout);timers=[];later(ask,3600)}return}
+    if(x===q){yay();left.shift();const t=`Yes! That is ${x[1]}.`;note(t,1);speak(t);if(left.length){B.querySelectorAll('button').forEach(z=>z.disabled=true);later(ask,1900)}else later(()=>finish(s,'You know three new names already!'),1500)}
+    else{hmm();const t=`That is ${x[1]}. It is okay to forget! You can ask, "What is your name again?"`;note(t);speak(t)}})};
+  const ask=()=>{q=left[0];note('');draw();const t=`Who is ${q[1]}?`;$('say').textContent=t;speak(t);replay=()=>speak(t)};draw()},
+ pay(s,B){let sum=0;const f=v=>'$'+v.toFixed(2);B.innerHTML=`<div class="grid">${[1,1,.5,.5,.5].map(v=>`<button data-v="${v}">${I(`<circle cx="32" cy="34" r="27" fill="#17254d" opacity=".25"/><circle cx="32" cy="31" r="27" fill="${v===1?'#e8b93a':'#c3ccd3'}"/><circle cx="32" cy="31" r="20" fill="${v===1?'#f6d56d':'#e3e9ed'}"/><text x="32" y="38" text-anchor="middle" font-family="Baloo 2,sans-serif" font-weight="800" font-size="19" fill="#17254d">${v===1?'$1':'50'}</text>`)}${v===1?'1 dollar':'50 cents'}</button>`).join('')}</div><p id="sum" style="margin-top:8px">You paid $0.00 of $2.00</p>`;
+  B.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(sum>=2)return;sum+=+b.dataset.v;b.disabled=true;b.classList.add('yes');tick();$('sum').textContent=`You paid ${f(sum)} of $2.00`;if(sum>=2){B.querySelectorAll('button').forEach(z=>z.disabled=true);finish(s,sum>2?'Aunty says: "Here is 50 cents change." Put it back in your wallet!':'Just right! Aunty says thank you.')}else speak(b.textContent.replace(/^\$?\d+(?=\d (dollar)|50 cents)/,''))})}
+};
+function win(){st.done[cur.id]=1;save();const all=nDone()===9;$('skip').hidden=true;yay();
+  const t=all?'You have all nine tools. You are ready for Primary 1!':`You won a new tool: ${cur.tool}!`;$('say').textContent=t;
+  pic(S(`<rect width="800" height="450" fill="#ffc928"/>${Array.from({length:16},(_,i)=>`<path d="M400 260L${400+900*Math.cos(i*Math.PI/8)} ${260+900*Math.sin(i*Math.PI/8)}L${400+900*Math.cos((i+.5)*Math.PI/8)} ${260+900*Math.sin((i+.5)*Math.PI/8)}z" fill="#ffdb6b"/>`).join('')}`,all?p('aisha',180,'proud',{arms:'up,down'})+p('arjun',285,'happy',{s:1.05})+p('mei',515,'happy',{s:1.05})+p('wei',620,'proud',{arms:'down,up'}):'',me('proud',{arms:'up,up',bag:1}),all?'':`<circle cx="580" cy="200" r="84" fill="#fffdf8"/><g transform="translate(525 145) scale(1.72)">${ic[cur.ic].replace(/<\/?svg[^>]*>/g,'')}</g>`));
+  $('body').innerHTML=toolCard(cur);$('next').hidden=false;$('next').textContent='Back to the map';replay=()=>speak([t,cur.when+'.',...cur.how]);replay()}
+const toolCard=s=>`<div class="tool">${ic[s.ic]}<div><h3>${s.tool}</h3><p>${s.when}:</p><ol>${s.how.map(h=>`<li>${h}</li>`).join('')}</ol></div></div>`;
+
+/* ---------- other pages ---------- */
+function drawKit(){const n=nDone();$('kitsay').textContent=n===9?'You have all nine tools. Use them any time.':`You have ${n} of 9 tools. Play the map to win the grey ones.`;
+  $('kitlist').innerHTML=stops.map(s=>`<div class="${st.done[s.id]?'':'off'}">${toolCard(s)}<button data-play="${s.id}">${st.done[s.id]?'Hear it':'Win this tool'}</button></div>`).join('')}
+$('kitlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;const s=stops.find(x=>x.id===b.dataset.play);if(st.done[s.id])speak([s.tool+'.',s.when+'.',...s.how],true);else start(s.id)};
+$('wordlist').innerHTML=NEED.map((n,i)=>`<button data-i="${i}">${ic[n[0]]}${n[1]}</button>`).join('');
+$('wordlist').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('wordlist').children].forEach(x=>x.classList.toggle('on',x===b));$('big').textContent=NEED[b.dataset.i][2];speak(NEED[b.dataset.i][2],true)};
+const PLAN=[[2026,11,23,'Wake up','Wake 15 minutes earlier than usual, and a little earlier each day after this. Draw the five morning steps together and stick them on the wall.'],
+[2026,11,24,'Say bye-bye','Invent your own quick goodbye: hug, high five, wave. Use it every time someone leaves the house.'],
+[2026,11,25,'Rest day','Christmas Day. Just do three balloon breaths together at bedtime.'],
+[2026,11,26,'30 new friends','At the playground, he says hello and his name to one child he does not know. One is enough.'],
+[2026,11,27,'Lesson time','At dinner, everyone puts a hand up before talking. Practise asking for the toilet in a clear voice.'],
+[2026,11,28,'Group work','Draw one big picture together with only one red pen. Let him wait, and let things go a little wrong.'],
+[2026,11,29,'Recess','At a food court, he queues, orders, pays and carries his own food while you stand behind him.'],
+[2026,11,30,'Uh-oh moments','Practise the strong stop voice standing up. Name three grown-ups he can tell at school and at home.'],
+[2026,11,31,'After-school care','Tell him the centre’s name, who brings him there, and who fetches him. Walk past it, or show him photos.'],
+[2027,0,1,'Bedtime','New Year’s Day. He packs his own bag while you watch. Start the school bedtime tonight.'],
+[2027,0,2,'Full practice morning','Wake at the real time, wear the uniform, eat, and travel to the school gate and back.'],
+[2027,0,3,'His favourite stop','Pack the bag, lay out the uniform, sleep early. Tell him who will be waiting for him after school.'],
+[2027,0,4,'First day!','Quick goodbye at the gate. Tonight, ask for one good thing and one hard thing.']];
+function drawPlan(){const n=new Date();$('plan').innerHTML=PLAN.map(x=>{const d=new Date(x[0],x[1],x[2]),now=d.toDateString()===n.toDateString();return `<li class="${now?'now':''}"><b>${d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})}${now?', today':''}</b><div><b>${x[3]}</b><br>${x[4]}</div></li>`}).join('')}
+const F={name:'s-name',wake:'s-wake',who:'s-who',look:'s-look'};
+for(const q in F){$(F[q]).value=st[q];$(F[q]).addEventListener('input',e=>{const v=e.target.value;st[q]=q==='look'?+v:q==='wake'?(v||'06:00'):v;save()})}
+let sure=0;$('reset').onclick=e=>{if(!sure){sure=1;e.target.textContent='Tap again to clear all nine tools';return}sure=0;st.done={};save();e.target.textContent='Start the game over';show('map')};
+
+/* ---------- buttons ---------- */
+const back=I('<path d="M40 10L18 32l22 22" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>');
+document.querySelectorAll('[data-home],#home').forEach(b=>{b.innerHTML=back;b.onclick=()=>show('map')});
+const snd=()=>document.querySelectorAll('[data-snd]').forEach(b=>{b.setAttribute('aria-pressed',st.voice);b.innerHTML=I(`<path d="M6 24h12l16-14v44L18 40H6z" fill="#fff"/>${st.voice?'<path d="M42 22q7 10 0 20M49 14q14 18 0 36" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/>':'<path d="M42 23l17 18M59 23L42 41" stroke="#ffc928" stroke-width="7" stroke-linecap="round"/>'}`)});
+document.querySelectorAll('[data-snd]').forEach(b=>b.onclick=()=>{st.voice=!st.voice;save();snd();if(!st.voice)speak([])});snd();
+$('world').onclick=e=>{const g=e.target.closest('[data-id]');if(g)start(g.dataset.id)};
+$('world').onkeydown=e=>{const g=e.target.closest('[data-id]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();start(g.dataset.id)}};
+$('next').onclick=()=>{if(at>=cur.steps.length)show('map');else{at++;step()}};
+$('skip').onclick=()=>{at++;step()};
+$('again').onclick=()=>{const v=st.voice;st.voice=true;replay();st.voice=v};
+$('toKit').onclick=()=>{drawKit();show('kit')};$('toWords').onclick=()=>show('words');$('toAdult').onclick=()=>{drawPlan();show('adult')};
+drawMap();
+if(location.hash==='#test')window.__t={stops,start,step:()=>step(),set:(i)=>{at=i;step()}};
+}
+</script>
+</body>
+</html>
